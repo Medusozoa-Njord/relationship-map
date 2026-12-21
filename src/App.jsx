@@ -205,6 +205,7 @@ function makeEdges(rels, showSecrets = true) {
     }
   })
 }
+
     // 호칭과 속마음 사이, 속마음과 속마음 사이를 모두 \n 으로 줄바꿈
     const label = [callsLabel, ...feelingParts].filter(Boolean).join('\n')
     const strokeColor = r.color || defaultColor
