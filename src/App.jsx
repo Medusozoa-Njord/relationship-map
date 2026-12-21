@@ -114,21 +114,6 @@ function CustomRelationshipEdge({
 
 const edgeTypes = { relationship: CustomRelationshipEdge }
 
-function wrapText(text, maxLen = 16) {
-  if (!text) return ''
-  const result = []
-  let current = ''
-  for (const ch of text) {
-    current += ch
-    if (current.length >= maxLen) {
-      result.push(current)
-      current = ''
-    }
-  }
-  if (current) result.push(current)
-  return result.join('\n')
-}
-
 function CharacterNode({ data, selected }) {
   const theme = data.themeColor || ''
   const customStyle = theme
@@ -206,38 +191,6 @@ function makeEdges(rels, showSecrets = true) {
   })
 }
 
-    // 호칭과 속마음 사이, 속마음과 속마음 사이를 모두 \n 으로 줄바꿈
-    const label = [callsLabel, ...feelingParts].filter(Boolean).join('\n')
-    const strokeColor = r.color || defaultColor
-
-    return {
-      id: r.id,
-      source: r.source,
-      target: r.target,
-      type: 'smoothstep',
-      label,
-      labelStyle: {
-        fill: 'var(--text)',
-        fontSize: 11,
-        fontWeight: 600,
-        whiteSpace: 'pre-line',
-        lineHeight: 1.4,
-      },
-      labelBgStyle: { fill: 'var(--panel)', fillOpacity: 0.96 },
-      labelBgPadding: [8, 6],
-      labelBgBorderRadius: 6,
-      markerEnd: isOneWay
-        ? { type: MarkerType.ArrowClosed, width: 22, height: 22, color: strokeColor }
-        : undefined,
-      style: {
-        stroke: strokeColor,
-        strokeWidth: 2.4,
-        strokeDasharray: isOneWay ? '6 4' : undefined,
-      },
-      data: { relationshipId: r.id }
-    }
-  })
-}
 function layoutNodes(nodes, edges, direction = 'LR') {
   const graph = new dagre.graphlib.Graph()
   graph.setDefaultEdgeLabel(() => ({}))
@@ -510,7 +463,7 @@ function AppInner() {
         </div>
         <div className="canvas" ref={canvasRef}>
           <ReactFlow
-            nodes={nodes} edges={edges} nodeTypes={nodeTypes}
+            nodes={nodes} edges={edges}
             nodeTypes={nodeTypes} edgeTypes={edgeTypes}
             onNodesChange={onNodesChange} onEdgesChange={onEdgesChange}
             onConnect={onConnect} onEdgeClick={onEdgeClick}
@@ -577,16 +530,14 @@ function CharacterModal({ character, onClose, onSave }) {
   const [error, setError] = useState('')
   const imageInput = useRef(null)
 
-  // 크롭용 원본 이미지와 확대/이동 상태
   const [rawImage, setRawImage] = useState(null)
   const [zoom, setZoom] = useState(1)
-  const [offsetX, setOffsetX] = useState(0) // -100 ~ 100
-  const [offsetY, setOffsetY] = useState(0) // -100 ~ 100
+  const [offsetX, setOffsetX] = useState(0)
+  const [offsetY, setOffsetY] = useState(0)
   const previewCanvasRef = useRef(null)
 
   const set = (k, v) => setForm(f => ({ ...f, [k]: v }))
 
-  // 크롭 상태가 바뀔 때마다 캔버스에 다시 그리기
   useEffect(() => {
     if (!rawImage || !previewCanvasRef.current) return
     const canvas = previewCanvasRef.current
@@ -644,7 +595,6 @@ function CharacterModal({ character, onClose, onSave }) {
   const handleSubmit = e => {
     e.preventDefault()
     if (!form.name.trim()) { setError('캐릭터 이름을 입력해 주세요.'); return }
-    // 크롭 적용 버튼을 안 누르고 저장해도 현재 크롭 상태로 자동 반영
     let finalImage = form.image
     if (rawImage && previewCanvasRef.current) {
       finalImage = previewCanvasRef.current.toDataURL('image/jpeg', 0.88)
@@ -791,3 +741,8 @@ function safeName(name) { return (name || 'relationship-map').replace(/[\\/:*?"<
 function downloadBlob(blob, name) { const url = URL.createObjectURL(blob), a = document.createElement('a'); a.href = url; a.download = name; a.click(); URL.revokeObjectURL(url) }
 
 export default function App() { return <ReactFlowProvider><AppInner /></ReactFlowProvider> }
+
+with open('App.jsx', 'w', encoding='utf-8') as f:
+    f.write(code)
+
+print("Saved App.jsx successfully, lines:", len(code.splitlines()))
