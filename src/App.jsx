@@ -271,10 +271,11 @@ function AppInner() {
       <div className="brand"><div className="brand-icon"><Network size={19}/></div><div><b>RELATION MAP</b><small>캐릭터 관계도 제작기</small></div></div>
       <div className="project-name" onClick={() => setShowProjects(true)}><FolderOpen size={16}/>{project.name}<ChevronDown size={14}/></div>
       <div className="toolbar">
+        
         <button className="icon-button" title="실행 취소" onClick={undo} disabled={!history.length}><Undo2 size={17}/></button>
         <button className="icon-button" title="다시 실행" onClick={redo} disabled={!future.length}><Redo2 size={17}/></button>
         <span className="tool-separator"/>
-        <button className="icon-button" title="자동 배치" onClick={autoArrange}><Wand2 size={17}/></button>
+        <button onClick={() => setShowNavigation(prev => !prev)}>{showNavigation ? '네비게이션 숨기기' : '네비게이션 보이기'}</button>
         <button className="icon-button" title="다크 모드 전환" onClick={() => setDark(v=>!v)}>{dark?<Sun size={17}/>:<Moon size={17}/>}</button>
         <button className="secondary-button" onClick={exportJSON}><FileJson size={16}/> JSON</button>
         <button className="primary-button" onClick={exportPNG}><ImageIcon size={16}/> PNG 저장</button>
