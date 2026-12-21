@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import ReactFlow, {
   Background, Controls, MiniMap, Handle, Position, addEdge,
   useEdgesState, useNodesState, useReactFlow, ReactFlowProvider,
-  MarkerType
+  MarkerType, BaseEdge, EdgeLabelRenderer, getSmoothStepPath
 } from 'reactflow'
 import dagre from 'dagre'
 import { toPng } from 'html-to-image'
@@ -63,6 +63,57 @@ const initialProject = {
   ]
 }
 
+function CustomRelationshipEdge({
+  id, sourceX, sourceY, targetX, targetY,
+  sourcePosition, targetPosition, style, markerEnd, data
+}) {
+  const [edgePath, labelX, labelY] = getSmoothStepPath({
+    sourceX, sourceY, sourcePosition,
+    targetX, targetY, targetPosition,
+  })
+
+  const lines = data?.lines || []
+
+  return (
+    <>
+      <BaseEdge id={id} path={edgePath} markerEnd={markerEnd} style={style} />
+      {lines.length > 0 && (
+        <EdgeLabelRenderer>
+          <div
+            className="nodrag nopan"
+            style={{
+              position: 'absolute',
+              transform: `translate(-50%, -50%) translate(${labelX}px,${labelY}px)`,
+              background: 'var(--panel)',
+              color: 'var(--text)',
+              border: `1px solid ${style?.stroke || 'var(--border, #444)'}`,
+              borderRadius: 6,
+              padding: '5px 8px',
+              fontSize: 11,
+              fontWeight: 600,
+              lineHeight: 1.45,
+              maxWidth: 210,
+              textAlign: 'center',
+              overflowWrap: 'anywhere',
+              wordBreak: 'break-word',
+              pointerEvents: 'none',
+              boxShadow: '0 2px 8px rgba(0,0,0,0.18)',
+            }}
+          >
+            {lines.map((line, idx) => (
+              <div key={idx} style={{ marginTop: idx === 0 ? 0 : 4 }}>
+                {line}
+              </div>
+            ))}
+          </div>
+        </EdgeLabelRenderer>
+      )}
+    </>
+  )
+}
+
+const edgeTypes = { relationship: CustomRelationshipEdge }
+
 function wrapText(text, maxLen = 16) {
   if (!text) return ''
   const result = []
@@ -122,21 +173,38 @@ const nodeTypes = { character: CharacterNode }
 function makeEdges(rels, showSecrets = true) {
   return rels.map(r => {
     const isOneWay = r.direction === 'one-way'
-    const callsLabel = [
+    const strokeColor = r.color || defaultColor
+
+    const callsLine = [
       r.sourceCalls && `${r.sourceCalls} →`,
       !isOneWay && r.targetCalls && `← ${r.targetCalls}`
     ].filter(Boolean).join('  ')
 
-    const feelingParts = []
+    const lines = []
+    if (callsLine) lines.push(callsLine)
+
     if (showSecrets) {
-      if (r.sourceFeeling) {
-        feelingParts.push(`속마음: ${wrapText(r.sourceFeeling, 16)} →`)
-      }
-      if (!isOneWay && r.targetFeeling) {
-        feelingParts.push(`← 속마음: ${wrapText(r.targetFeeling, 16)}`)
-      }
+      if (r.sourceFeeling) lines.push(`속마음: ${r.sourceFeeling} →`)
+      if (!isOneWay && r.targetFeeling) lines.push(`← 속마음: ${r.targetFeeling}`)
     }
 
+    return {
+      id: r.id,
+      source: r.source,
+      target: r.target,
+      type: 'relationship',
+      markerEnd: isOneWay
+        ? { type: MarkerType.ArrowClosed, width: 22, height: 22, color: strokeColor }
+        : undefined,
+      style: {
+        stroke: strokeColor,
+        strokeWidth: 2.4,
+        strokeDasharray: isOneWay ? '6 4' : undefined,
+      },
+      data: { relationshipId: r.id, lines }
+    }
+  })
+}
     // 호칭과 속마음 사이, 속마음과 속마음 사이를 모두 \n 으로 줄바꿈
     const label = [callsLabel, ...feelingParts].filter(Boolean).join('\n')
     const strokeColor = r.color || defaultColor
@@ -442,6 +510,7 @@ function AppInner() {
         <div className="canvas" ref={canvasRef}>
           <ReactFlow
             nodes={nodes} edges={edges} nodeTypes={nodeTypes}
+            nodeTypes={nodeTypes} edgeTypes={edgeTypes}
             onNodesChange={onNodesChange} onEdgesChange={onEdgesChange}
             onConnect={onConnect} onEdgeClick={onEdgeClick}
             onNodeClick={onNodeClick} onPaneClick={onPaneClick}
