@@ -275,7 +275,6 @@ function AppInner() {
         <button className="icon-button" title="실행 취소" onClick={undo} disabled={!history.length}><Undo2 size={17}/></button>
         <button className="icon-button" title="다시 실행" onClick={redo} disabled={!future.length}><Redo2 size={17}/></button>
         <span className="tool-separator"/>
-        <button onClick={() => setShowNavigation(prev => !prev)}>{showNavigation ? '네비게이션 숨기기' : '네비게이션 보이기'}</button>
         <button className="icon-button" title="다크 모드 전환" onClick={() => setDark(v=>!v)}>{dark?<Sun size={17}/>:<Moon size={17}/>}</button>
         <button className="secondary-button" onClick={exportJSON}><FileJson size={16}/> JSON</button>
         <button className="primary-button" onClick={exportPNG}><ImageIcon size={16}/> PNG 저장</button>
@@ -308,6 +307,7 @@ function AppInner() {
         <div className="canvas-topline">
           <div><b>관계도 캔버스</b><span>카드를 드래그하고 아래쪽 연결점을 끌어 관계를 만드세요.</span></div>
           <div className="canvas-actions">
+            <button className="small-action" onClick={() => setShowNavigation(prev => !prev)}>{showNavigation ? '네비게이션 숨기기' : '네비게이션 보이기'}</button>
             <button className="small-action" onClick={autoArrange}><Wand2 size={14}/> 자동 배치</button>
             <button className="small-action" onClick={()=>fitView({padding:0.2,duration:350})}>전체 보기</button>
           </div>
