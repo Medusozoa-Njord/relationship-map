@@ -9,7 +9,7 @@ import { toPng } from 'html-to-image'
 import {
   Plus, Download, Upload, Sun, Moon, Undo2, Redo2, Wand2, Trash2,
   Users, Network, Image as ImageIcon, Save, FolderOpen, X, Pencil,
-  Link2, FileJson, ChevronDown, Eye, EyeOff
+  Link2, FileJson, ChevronDown, eye, eye-off
 } from 'lucide-react'
 
 const RELATION_TYPES = [
@@ -31,7 +31,7 @@ const initialProject = {
   characters: [
     { id: 'c1', name: '캐릭터 A', age: '24', detail: '차분한', image: '', x: 100, y: 100 },
     { id: 'c2', name: '캐릭터 B', age: '22', detail: '활발한', image: '', x: 430, y: 40 },
-    { id: 'c3', name: '캐릭터 C', age: '25', detail: '아이돌', image: '', x: 430, y: 260 },
+    { id: 'c3', name: '캐릭터 C', age: '25', detail: '무뚝뚝한', image: '', x: 430, y: 260 },
   ],
   relationships: [
     {
@@ -357,7 +357,7 @@ function AppInner() {
       <div className="project-name" onClick={() => setShowProjects(true)}><FolderOpen size={16} />{project.name}<ChevronDown size={14} /></div>
       <div className="toolbar">
         <button className="secondary-button" title="속마음 표시 토글" onClick={() => setShowSecrets(v => !v)}>
-          {showSecrets ? <Eye size={16} /> : <EyeOff size={16} />} {showSecrets ? '속마음 숨기기' : '속마음 보기'}
+          {showSecrets ? <eye size={16} /> : <eye-off size={16} />} {showSecrets ? '속마음 숨기기' : '속마음 보기'}
         </button>
         <span className="tool-separator" />
         <button className="icon-button" title="실행 취소" onClick={undo} disabled={!history.length}><Undo2 size={17} /></button>
