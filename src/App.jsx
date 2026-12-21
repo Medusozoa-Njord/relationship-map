@@ -324,8 +324,16 @@ function AppInner() {
           >
             <Background color={dark?'#353949':'#dce0e9'} gap={22} size={1}/>
             {showNavigation && <Controls position="bottom-left" />}
-            <MiniMap nodeColor={() => dark?'#65718b':'#9aa6bd'} maskColor={dark?'rgba(10,12,20,.65)':'rgba(220,225,235,.65)'}/>
-          </ReactFlow>
+            {showNavigation && (
+              <>
+                <Controls position="bottom-left"/>
+                <MiniMap
+                  nodeColor={() => dark?'#65718b':'#9aa6bd'}
+                  maskColor={dark?'rgba(10,12,20,.65)':'rgba(220,225,235,.65)'}
+                />
+              </>
+            )}
+        </ReactFlow>
         </div>
         <div className="canvas-footer"><span><i className="status-dot"/> 브라우저에 자동 저장</span><span>{project.relationships.length}개 관계 · {project.characters.length}명</span></div>
       </section>
