@@ -119,13 +119,6 @@ function makeNodes(chars) {
 }
 const nodeTypes = { character: CharacterNode }
 
-function makeNodes(chars) {
-  return chars.map(c => ({
-    id: c.id, type: 'character', position: { x: c.x ?? 80, y: c.y ?? 80 },
-    data: { name: c.name, age: c.age, detail: c.detail, image: c.image }
-  }))
-}
-
 function makeEdges(rels, showSecrets = true) {
   return rels.map(r => {
     const isOneWay = r.direction === 'one-way'
