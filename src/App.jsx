@@ -68,7 +68,6 @@ function makeEdges(rels) {
     labelBgStyle:{ fill:'var(--panel)', fillOpacity:0.96 },
     labelBgPadding:[6,4], labelBgBorderRadius:5,
     style:{ stroke:r.color || defaultColor, strokeWidth:2.4 },
-    markerEnd:{ type:MarkerType.ArrowClosed, color:r.color || defaultColor, width:15, height:15 },
     data:{ relationshipId:r.id }
   }))
 }
