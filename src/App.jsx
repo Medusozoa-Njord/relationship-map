@@ -741,8 +741,3 @@ function safeName(name) { return (name || 'relationship-map').replace(/[\\/:*?"<
 function downloadBlob(blob, name) { const url = URL.createObjectURL(blob), a = document.createElement('a'); a.href = url; a.download = name; a.click(); URL.revokeObjectURL(url) }
 
 export default function App() { return <ReactFlowProvider><AppInner /></ReactFlowProvider> }
-
-with open('App.jsx', 'w', encoding='utf-8') as f:
-    f.write(code)
-
-print("Saved App.jsx successfully, lines:", len(code.splitlines()))
