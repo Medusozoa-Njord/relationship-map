@@ -29,13 +29,13 @@ const blankProject = (name='새 관계도') => ({
 const initialProject = {
   ...blankProject('샘플 관계도'),
   characters: [
-    { id:'c1', name:'서윤', age:'24', detail:'차분한 기사', image:'', x:100, y:100 },
-    { id:'c2', name:'도윤', age:'22', detail:'활발한 마법사', image:'', x:430, y:40 },
-    { id:'c3', name:'하린', age:'25', detail:'무뚝뚝한 의사', image:'', x:430, y:260 },
+    { id:'c1', name:'캐릭터 A', age:'24', detail:'차분한', image:'', x:100, y:100 },
+    { id:'c2', name:'캐릭터 B', age:'22', detail:'활발한', image:'', x:430, y:40 },
+    { id:'c3', name:'캐릭터 C', age:'25', detail:'무뚝뚝한', image:'', x:430, y:260 },
   ],
   relationships: [
-    { id:'r1', source:'c1', target:'c2', type:'friend', description:'오래된 친구', sourceCalls:'도윤', targetCalls:'서윤', color:'#4d9bd6' },
-    { id:'r2', source:'c1', target:'c3', type:'respect', description:'서로 존중하는 사이', sourceCalls:'하린 씨', targetCalls:'서윤', color:'#d5a33c' },
+    { id:'r1', source:'c1', target:'c2', type:'friend', description:'오래된 친구', sourceCalls:'B', targetCalls:'A', color:'#4d9bd6' },
+    { id:'r2', source:'c1', target:'c3', type:'respect', description:'서로 존중하는 사이', sourceCalls:'C 님', targetCalls:'A 씨', color:'#d5a33c' },
   ]
 }
 
@@ -86,6 +86,7 @@ function layoutNodes(nodes, edges, direction='LR') {
 }
 
 function AppInner() {
+  const [showNavigation, setShowNavigation] = useState(true);
   const [projects, setProjects] = useState(() => {
     try {
       const saved = JSON.parse(localStorage.getItem('crm_projects') || 'null')
@@ -322,7 +323,7 @@ function AppInner() {
             deleteKeyCode={null}
           >
             <Background color={dark?'#353949':'#dce0e9'} gap={22} size={1}/>
-            <Controls/>
+            {showNavigation && <Controls position="bottom-left" />}
             <MiniMap nodeColor={() => dark?'#65718b':'#9aa6bd'} maskColor={dark?'rgba(10,12,20,.65)':'rgba(220,225,235,.65)'}/>
           </ReactFlow>
         </div>
