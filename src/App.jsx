@@ -63,18 +63,59 @@ const initialProject = {
   ]
 }
 
+function wrapText(text, maxLen = 16) {
+  if (!text) return ''
+  const result = []
+  let current = ''
+  for (const ch of text) {
+    current += ch
+    if (current.length >= maxLen) {
+      result.push(current)
+      current = ''
+    }
+  }
+  if (current) result.push(current)
+  return result.join('\n')
+}
+
 function CharacterNode({ data, selected }) {
-  return <div className={`character-node ${selected ? 'selected' : ''}`}>
-    <Handle type="target" position={Position.Top} />
-    <div className="avatar">
-      {data.image ? <img src={data.image} alt="" /> : <Users size={21} />}
+  const theme = data.themeColor || ''
+  const customStyle = theme
+    ? {
+        borderColor: theme,
+        boxShadow: selected ? `0 0 0 2px ${theme}` : `0 4px 14px ${theme}33`,
+        background: `linear-gradient(135deg, ${theme}22, var(--panel))`,
+      }
+    : undefined
+
+  return (
+    <div className={`character-node ${selected ? 'selected' : ''}`} style={customStyle}>
+      <Handle type="target" position={Position.Top} style={theme ? { background: theme } : undefined} />
+      <div className="avatar" style={theme ? { borderColor: theme } : undefined}>
+        {data.image ? <img src={data.image} alt="" /> : <Users size={21} />}
+      </div>
+      <div className="node-copy">
+        <strong>{data.name || '이름 없음'}</strong>
+        <span>{[data.age && `${data.age}세`, data.detail].filter(Boolean).join(' · ') || '프로필 미입력'}</span>
+      </div>
+      <Handle type="source" position={Position.Bottom} style={theme ? { background: theme } : undefined} />
     </div>
-    <div className="node-copy">
-      <strong>{data.name || '이름 없음'}</strong>
-      <span>{[data.age && `${data.age}세`, data.detail].filter(Boolean).join(' · ') || '프로필 미입력'}</span>
-    </div>
-    <Handle type="source" position={Position.Bottom} />
-  </div>
+  )
+}
+
+function makeNodes(chars) {
+  return chars.map(c => ({
+    id: c.id,
+    type: 'character',
+    position: { x: c.x ?? 80, y: c.y ?? 80 },
+    data: {
+      name: c.name,
+      age: c.age,
+      detail: c.detail,
+      image: c.image,
+      themeColor: c.themeColor || '',
+    }
+  }))
 }
 const nodeTypes = { character: CharacterNode }
 
@@ -89,16 +130,21 @@ function makeEdges(rels, showSecrets = true) {
   return rels.map(r => {
     const isOneWay = r.direction === 'one-way'
     const callsLabel = [
-      r.sourceCalls && `→ ${r.sourceCalls}`,
+      r.sourceCalls && `${r.sourceCalls} →`,
       !isOneWay && r.targetCalls && `← ${r.targetCalls}`
     ].filter(Boolean).join('  ')
 
     const feelingParts = []
     if (showSecrets) {
-      if (r.sourceFeeling) feelingParts.push(`→ 속마음: ${r.sourceFeeling}`)
-      if (!isOneWay && r.targetFeeling) feelingParts.push(`← 속마음: ${r.targetFeeling}`)
+      if (r.sourceFeeling) {
+        feelingParts.push(`속마음: ${wrapText(r.sourceFeeling, 16)} →`)
+      }
+      if (!isOneWay && r.targetFeeling) {
+        feelingParts.push(`← 속마음: ${wrapText(r.targetFeeling, 16)}`)
+      }
     }
 
+    // 호칭과 속마음 사이, 속마음과 속마음 사이를 모두 \n 으로 줄바꿈
     const label = [callsLabel, ...feelingParts].filter(Boolean).join('\n')
     const strokeColor = r.color || defaultColor
 
@@ -108,17 +154,18 @@ function makeEdges(rels, showSecrets = true) {
       target: r.target,
       type: 'smoothstep',
       label,
-      labelStyle: { fill: 'var(--text)', fontSize: 11, fontWeight: 600, whiteSpace: 'pre-line' },
+      labelStyle: {
+        fill: 'var(--text)',
+        fontSize: 11,
+        fontWeight: 600,
+        whiteSpace: 'pre-line',
+        lineHeight: 1.4,
+      },
       labelBgStyle: { fill: 'var(--panel)', fillOpacity: 0.96 },
-      labelBgPadding: [6, 4],
-      labelBgBorderRadius: 5,
+      labelBgPadding: [8, 6],
+      labelBgBorderRadius: 6,
       markerEnd: isOneWay
-        ? {
-            type: MarkerType.ArrowClosed,
-            width: 22,
-            height: 22,
-            color: strokeColor,
-          }
+        ? { type: MarkerType.ArrowClosed, width: 22, height: 22, color: strokeColor }
         : undefined,
       style: {
         stroke: strokeColor,
@@ -129,7 +176,6 @@ function makeEdges(rels, showSecrets = true) {
     }
   })
 }
-
 function layoutNodes(nodes, edges, direction = 'LR') {
   const graph = new dagre.graphlib.Graph()
   graph.setDefaultEdgeLabel(() => ({}))
@@ -234,7 +280,7 @@ function AppInner() {
       id: uid(),
       source: params.source,
       target: params.target,
-      direction: 'one-way', // 드래그로 연결하면 기본적으로 화살표(일방)로 생성
+      direction: 'one-way', // 드래그로 연결하면 일방적 관계로 생성
       type: 'friend',
       description: '',
       sourceCalls: '',
@@ -458,35 +504,166 @@ function AppInner() {
 }
 
 function CharacterModal({ character, onClose, onSave }) {
-  const [form, setForm] = useState({ name: character?.name || '', age: character?.age || '', detail: character?.detail || '', image: character?.image || '' })
+  const [form, setForm] = useState({
+    name: character?.name || '',
+    age: character?.age || '',
+    detail: character?.detail || '',
+    image: character?.image || '',
+    themeColor: character?.themeColor || '#4d9bd6',
+  })
   const [error, setError] = useState('')
   const imageInput = useRef(null)
+
+  // 크롭용 원본 이미지와 확대/이동 상태
+  const [rawImage, setRawImage] = useState(null)
+  const [zoom, setZoom] = useState(1)
+  const [offsetX, setOffsetX] = useState(0) // -100 ~ 100
+  const [offsetY, setOffsetY] = useState(0) // -100 ~ 100
+  const previewCanvasRef = useRef(null)
+
   const set = (k, v) => setForm(f => ({ ...f, [k]: v }))
+
+  // 크롭 상태가 바뀔 때마다 캔버스에 다시 그리기
+  useEffect(() => {
+    if (!rawImage || !previewCanvasRef.current) return
+    const canvas = previewCanvasRef.current
+    const size = 240
+    canvas.width = size
+    canvas.height = size
+    const ctx = canvas.getContext('2d')
+    ctx.clearRect(0, 0, size, size)
+
+    const baseScale = Math.max(size / rawImage.width, size / rawImage.height)
+    const scale = baseScale * zoom
+    const w = rawImage.width * scale
+    const h = rawImage.height * scale
+
+    const maxShiftX = Math.max(0, (w - size) / 2)
+    const maxShiftY = Math.max(0, (h - size) / 2)
+    const dx = (size - w) / 2 + (offsetX / 100) * maxShiftX
+    const dy = (size - h) / 2 + (offsetY / 100) * maxShiftY
+
+    ctx.drawImage(rawImage, dx, dy, w, h)
+  }, [rawImage, zoom, offsetX, offsetY])
+
   const readImage = e => {
-    const file = e.target.files?.[0]; if (!file) return
+    const file = e.target.files?.[0]
+    if (!file) return
     if (!file.type.startsWith('image/')) { setError('이미지 파일만 업로드할 수 있어요.'); return }
     if (file.size > 8 * 1024 * 1024) { setError('이미지는 8MB 이하로 업로드해 주세요.'); return }
     const reader = new FileReader()
     reader.onload = () => {
-      const img = new Image(); img.onload = () => {
-        const canvas = document.createElement('canvas'), size = 320
-        canvas.width = size; canvas.height = size
-        const ctx = canvas.getContext('2d'), scale = Math.max(size / img.width, size / img.height)
-        const w = img.width * scale, h = img.height * scale
-        ctx.drawImage(img, (size - w) / 2, (size - h) / 2, w, h)
-        set('image', canvas.toDataURL('image/jpeg', .86)); setError('')
-      }; img.src = reader.result
+      const img = new Image()
+      img.onload = () => {
+        setRawImage(img)
+        setZoom(1)
+        setOffsetX(0)
+        setOffsetY(0)
+        setError('')
+      }
+      img.src = reader.result
     }
     reader.readAsDataURL(file)
+    e.target.value = ''
   }
-  return <div className="modal-backdrop"><form className="modal" onSubmit={e => { e.preventDefault(); if (!form.name.trim()) { setError('캐릭터 이름을 입력해 주세요.'); return } onSave(form) }}>
-    <div className="modal-title"><div><h2>{character ? '캐릭터 수정' : '캐릭터 추가'}</h2><p>두상 이미지와 간단한 인적사항을 입력하세요.</p></div><button type="button" className="icon-button" onClick={onClose}><X /></button></div>
-    <div className="image-upload-row"><div className="upload-preview">{form.image ? <img src={form.image} alt="" /> : <ImageIcon size={27} />}</div><div><button type="button" className="secondary-button" onClick={() => imageInput.current?.click()}>이미지 선택</button><small>정사각형으로 자동 잘림 · 최대 8MB</small><input ref={imageInput} type="file" accept="image/*" hidden onChange={readImage} /></div></div>
-    <label>이름 *<input value={form.name} onChange={e => set('name', e.target.value)} placeholder="캐릭터 이름" autoFocus /></label>
-    <div className="form-grid"><label>나이<input value={form.age} onChange={e => set('age', e.target.value)} placeholder="예: 24" /></label><label>직업 / 특징<input value={form.detail} onChange={e => set('detail', e.target.value)} placeholder="예: 기사, 차분함" /></label></div>
-    {error && <p className="form-error">{error}</p>}
-    <div className="modal-actions"><button type="button" className="secondary-button" onClick={onClose}>취소</button><button className="primary-button" type="submit"><Save size={15} /> 저장</button></div>
-  </form></div>
+
+  const applyCrop = () => {
+    if (!previewCanvasRef.current) return
+    set('image', previewCanvasRef.current.toDataURL('image/jpeg', 0.88))
+    setRawImage(null)
+  }
+
+  const removeImage = () => {
+    set('image', '')
+    setRawImage(null)
+  }
+
+  const handleSubmit = e => {
+    e.preventDefault()
+    if (!form.name.trim()) { setError('캐릭터 이름을 입력해 주세요.'); return }
+    // 크롭 적용 버튼을 안 누르고 저장해도 현재 크롭 상태로 자동 반영
+    let finalImage = form.image
+    if (rawImage && previewCanvasRef.current) {
+      finalImage = previewCanvasRef.current.toDataURL('image/jpeg', 0.88)
+    }
+    onSave({ ...form, image: finalImage })
+  }
+
+  return (
+    <div className="modal-backdrop">
+      <form className="modal" onSubmit={handleSubmit}>
+        <div className="modal-title">
+          <div>
+            <h2>{character ? '캐릭터 수정' : '캐릭터 추가'}</h2>
+            <p>두상 이미지 크롭, 삭제, 카드 테마 색상을 설정하세요.</p>
+          </div>
+          <button type="button" className="icon-button" onClick={onClose}><X /></button>
+        </div>
+
+        <div className="image-upload-row">
+          <div className="upload-preview">
+            {rawImage ? (
+              <canvas ref={previewCanvasRef} style={{ width: '100%', height: '100%', display: 'block', borderRadius: 'inherit' }} />
+            ) : form.image ? (
+              <img src={form.image} alt="" />
+            ) : (
+              <ImageIcon size={27} />
+            )}
+          </div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+              <button type="button" className="secondary-button" onClick={() => imageInput.current?.click()}>
+                {form.image || rawImage ? '이미지 변경' : '이미지 선택'}
+              </button>
+              {(form.image || rawImage) && (
+                <button type="button" className="secondary-button danger-text" onClick={removeImage}>
+                  <Trash2 size={14} /> 이미지 삭제
+                </button>
+              )}
+            </div>
+            <small>최대 8MB · 선택 후 아래 슬라이더로 위치/확대 조정</small>
+            <input ref={imageInput} type="file" accept="image/*" hidden onChange={readImage} />
+          </div>
+        </div>
+
+        {rawImage && (
+          <div style={{ display: 'grid', gap: 6, padding: '10px 12px', borderRadius: 8, border: '1px solid var(--border, #3a3f51)' }}>
+            <label style={{ fontSize: 12 }}>확대 ({zoom.toFixed(1)}x)
+              <input type="range" min="1" max="3" step="0.05" value={zoom} onChange={e => setZoom(Number(e.target.value))} />
+            </label>
+            <label style={{ fontSize: 12 }}>좌우 이동
+              <input type="range" min="-100" max="100" step="1" value={offsetX} onChange={e => setOffsetX(Number(e.target.value))} />
+            </label>
+            <label style={{ fontSize: 12 }}>상하 이동
+              <input type="range" min="-100" max="100" step="1" value={offsetY} onChange={e => setOffsetY(Number(e.target.value))} />
+            </label>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 6 }}>
+              <button type="button" className="secondary-button" onClick={() => setRawImage(null)}>취소</button>
+              <button type="button" className="primary-button" onClick={applyCrop}>이대로 크롭 적용</button>
+            </div>
+          </div>
+        )}
+
+        <label>이름 *<input value={form.name} onChange={e => set('name', e.target.value)} placeholder="캐릭터 이름" autoFocus /></label>
+        <div className="form-grid">
+          <label>나이<input value={form.age} onChange={e => set('age', e.target.value)} placeholder="예: 24" /></label>
+          <label>직업 / 특징<input value={form.detail} onChange={e => set('detail', e.target.value)} placeholder="예: 기사, 차분함" /></label>
+        </div>
+        <label>캐릭터 카드 테마 색상
+          <div className="color-input">
+            <input type="color" value={form.themeColor} onChange={e => set('themeColor', e.target.value)} />
+            <input value={form.themeColor} onChange={e => set('themeColor', e.target.value)} pattern="^#[0-9A-Fa-f]{6}$" />
+          </div>
+        </label>
+
+        {error && <p className="form-error">{error}</p>}
+        <div className="modal-actions">
+          <button type="button" className="secondary-button" onClick={onClose}>취소</button>
+          <button className="primary-button" type="submit"><Save size={15} /> 저장</button>
+        </div>
+      </form>
+    </div>
+  )
 }
 
 function RelationshipModal({ relationship, characters, onClose, onSave, onDelete }) {
@@ -517,8 +694,8 @@ function RelationshipModal({ relationship, characters, onClose, onSave, onDelete
     <div className="form-grid">
       <label>관계 방향
         <select value={form.direction} onChange={e => set('direction', e.target.value)}>
-          <option value="mutual">쌍방 관계 (서로 인지 · 실선)</option>
-          <option value="one-way">일방 관계 (A → B만 인지 · 화살촉+점선)</option>
+          <option value="mutual">쌍방 관계</option>
+          <option value="one-way">일방 관계</option>
         </select>
       </label>
       <label>관계 유형
@@ -527,7 +704,7 @@ function RelationshipModal({ relationship, characters, onClose, onSave, onDelete
         </select>
       </label>
     </div>
-    <label>공개 관계 설명<input value={form.description} onChange={e => set('description', e.target.value)} placeholder="예: 겉으로는 오랜 친구 / 팬과 아이돌" /></label>
+    <label>공개 관계 설명<input value={form.description} onChange={e => set('description', e.target.value)} placeholder="예: 오랜 친구 / 팬과 아이돌" /></label>
     <div className="form-grid">
       <label>{sourceName} → {targetName} 호칭<input value={form.sourceCalls} onChange={e => set('sourceCalls', e.target.value)} placeholder="예: 선배" /></label>
       {!isOneWay && (
@@ -535,12 +712,12 @@ function RelationshipModal({ relationship, characters, onClose, onSave, onDelete
       )}
     </div>
     <div className="form-grid">
-      <label>{sourceName} → {targetName} 속마음 (비밀 감정)<input value={form.sourceFeeling} onChange={e => set('sourceFeeling', e.target.value)} placeholder="예: 사실 혐오함, 몰래 동경" /></label>
+      <label>{sourceName} → {targetName} 속마음<input value={form.sourceFeeling} onChange={e => set('sourceFeeling', e.target.value)} placeholder="예: 사실 혐오함, 몰래 동경" /></label>
       {!isOneWay && (
-        <label>{targetName} → {sourceName} 속마음 (비밀 감정)<input value={form.targetFeeling} onChange={e => set('targetFeeling', e.target.value)} placeholder="예: 진심으로 신뢰함" /></label>
+        <label>{targetName} → {sourceName} 속마음<input value={form.targetFeeling} onChange={e => set('targetFeeling', e.target.value)} placeholder="예: 진심으로 신뢰함" /></label>
       )}
     </div>
-    {isOneWay && <small style={{ opacity: 0.75 }}>일방 관계에서는 {targetName}이(가) {sourceName}을(를) 모르므로 {sourceName} 쪽의 호칭과 감정만 표시됩니다.</small>}
+    {isOneWay && <small style={{ opacity: 0.75 }}>일방 관계에서는 {sourceName} 쪽의 호칭과 감정만 표시됩니다.</small>}
     <label>관계선 색상<div className="color-input"><input type="color" value={form.color} onChange={e => set('color', e.target.value)} /><input value={form.color} onChange={e => set('color', e.target.value)} pattern="^#[0-9A-Fa-f]{6}$" /></div></label>
     {error && <p className="form-error">{error}</p>}
     <div className="modal-actions">{relationship && <button type="button" className="secondary-button danger-text" onClick={() => onDelete(relationship.id)}><Trash2 size={15} /> 삭제</button>}<span className="spacer" /><button type="button" className="secondary-button" onClick={onClose}>취소</button><button className="primary-button" type="submit"><Save size={15} /> 저장</button></div>
