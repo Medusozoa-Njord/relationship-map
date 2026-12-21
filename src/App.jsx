@@ -9,7 +9,7 @@ import { toPng } from 'html-to-image'
 import {
   Plus, Download, Upload, Sun, Moon, Undo2, Redo2, Wand2, Trash2,
   Users, Network, Image as ImageIcon, Save, FolderOpen, X, Pencil,
-  Link2, FileJson, ChevronDown, eye, eye-off
+  Link2, FileJson, ChevronDown, Eye, EyeOff
 } from 'lucide-react'
 
 const RELATION_TYPES = [
@@ -357,7 +357,7 @@ function AppInner() {
       <div className="project-name" onClick={() => setShowProjects(true)}><FolderOpen size={16} />{project.name}<ChevronDown size={14} /></div>
       <div className="toolbar">
         <button className="secondary-button" title="속마음 표시 토글" onClick={() => setShowSecrets(v => !v)}>
-          {showSecrets ? <eye size={16} /> : <eye-off size={16} />} {showSecrets ? '속마음 숨기기' : '속마음 보기'}
+          {showSecrets ? <Eye size={16} /> : <EyeOff size={16} />} {showSecrets ? '속마음 숨기기' : '속마음 보기'}
         </button>
         <span className="tool-separator" />
         <button className="icon-button" title="실행 취소" onClick={undo} disabled={!history.length}><Undo2 size={17} /></button>
